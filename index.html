@@ -265,7 +265,8 @@
 
     .chat-input-bar {
       display: flex;
-      gap: 8px;
+      align-items: center;
+      gap: 6px;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -274,12 +275,42 @@
 
     .chat-input-bar input {
       flex: 1;
+      min-width: 0;
       background: transparent;
       border: none;
-      padding: 8px 10px;
+      padding: 8px 8px;
       color: var(--text-main);
-      font-size: 16px; /* Evita zoom automático no iPhone */
+      font-size: 16px;
       outline: none;
+    }
+
+    .btn-mic {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-soft);
+      color: var(--primary);
+      font-size: 1.1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .btn-mic.recording {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+      animation: pulseMic 1s infinite;
+    }
+
+    @keyframes pulseMic {
+      0% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.65); }
+      70% { box-shadow: 0 0 0 10px rgba(251, 113, 133, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0); }
     }
 
     .btn-send {
@@ -629,7 +660,8 @@
       </div>
 
       <form class="chat-input-bar" onsubmit="handleChatSubmit(event)">
-        <input type="text" id="chatInput" placeholder="Ex: Gastei 45 no almoço no pix..." autocomplete="off" />
+        <input type="text" id="chatInput" placeholder="Digite ou toque no microfone..." autocomplete="off" />
+        <button type="button" class="btn-mic" id="btnMic" title="Falar mensagem" onclick="alternarGravacaoAudio()">🎙️</button>
         <button type="submit" class="btn-send">➤</button>
       </form>
     </section>
@@ -800,7 +832,7 @@
     </div>
   </div>
 
-  <!-- Modal Sincronização Nuvem (Google Sheets ou Supabase) -->
+  <!-- Modal Sincronização Nuvem -->
   <div class="modal-backdrop" id="modalNuvem">
     <div class="modal-sheet">
       <h3>☁️ Sincronia com a Nuvem</h3>
@@ -821,7 +853,6 @@
   </div>
 
   <script>
-    // Configuração padrão (Supabase já pré-configurado com perfil isolado 'namorada', ou Google Sheets se informado)
     const SUPABASE_URL = "https://ksazyxcrwbmkvbywrigf.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ciOdd3jGu4r2vB6mF6ovLw_9YXBoG4m";
     const PERFIL_ATUAL = "namorada";
@@ -843,6 +874,82 @@
     let chartCat = null;
     let chartPag = null;
 
+    // ================= RECONHECIMENTO DE VOZ (ÁUDIO NO CHAT) =================
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let gravandoAudio = false;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "pt-BR";
+      recognition.continuous = false;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        gravandoAudio = true;
+        const btn = document.getElementById("btnMic");
+        const input = document.getElementById("chatInput");
+        btn.classList.add("recording");
+        btn.textContent = "⏹️";
+        input.placeholder = "Ouvindo... pode falar!";
+      };
+
+      recognition.onresult = (event) => {
+        let transcricao = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcricao += event.results[i][0].transcript;
+        }
+        document.getElementById("chatInput").value = transcricao;
+
+        if (event.results[event.results.length - 1].isFinal) {
+          const textoFinal = transcricao.trim();
+          document.getElementById("chatInput").value = "";
+          if (textoFinal) processarChat(textoFinal);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        pararVisualMic();
+        if (event.error === "not-allowed") {
+          adicionarMensagem("⚠️ Permita o acesso ao microfone nas configurações do navegador para enviar áudios.");
+        } else if (event.error !== "aborted") {
+          adicionarMensagem("⚠️ Não consegui entender o áudio. Tente falar novamente mais perto do microfone.");
+        }
+      };
+
+      recognition.onend = () => {
+        pararVisualMic();
+      };
+    }
+
+    function pararVisualMic() {
+      gravandoAudio = false;
+      const btn = document.getElementById("btnMic");
+      const input = document.getElementById("chatInput");
+      if (btn) {
+        btn.classList.remove("recording");
+        btn.textContent = "🎙️";
+      }
+      if (input) input.placeholder = "Digite ou toque no microfone...";
+    }
+
+    function alternarGravacaoAudio() {
+      if (!recognition) {
+        adicionarMensagem("⚠️ Este navegador não suporta gravação de voz. Tente abrir pelo Safari (iPhone) ou Chrome (Android).");
+        return;
+      }
+      if (gravandoAudio) {
+        recognition.stop();
+      } else {
+        try {
+          recognition.start();
+        } catch (e) {
+          recognition.stop();
+        }
+      }
+    }
+
+    // ================= FUNÇÕES GERAIS =================
     function formatarBRL(v) {
       return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
@@ -877,7 +984,7 @@
       box.innerHTML = "";
       adicionarMensagem(
         "Olá! Bem-vinda ao Meus Gastos IA 🌸\n\n" +
-        "Registre seus gastos conversando comigo ou toque na aba ✏️ Editar / Lista abaixo para alterar qualquer valor.\n\n" +
+        "Digite ou toque no microfone 🎙️ para registrar seus gastos por voz.\n\n" +
         "Exemplos:\n" +
         "• \"Recebi 1500\"\n" +
         "• \"Gastei 45 no almoço no pix\"\n" +
@@ -890,7 +997,6 @@
       const badge = document.getElementById("syncBadge");
       badge.textContent = "☁️ SINCRONIZANDO...";
 
-      // 1. Se tiver URL do Google Sheets configurada
       if (sheetsUrl) {
         try {
           const resp = await fetch(sheetsUrl);
@@ -902,12 +1008,9 @@
             atualizarTudo();
             return;
           }
-        } catch (e) {
-          console.warn("Falha Google Sheets:", e);
-        }
+        } catch (e) {}
       }
 
-      // 2. Caso contrário, sincroniza com Supabase
       try {
         const resp = await fetch(
           `${SUPABASE_URL}/rest/v1/transacoes?select=*&perfil=eq.${PERFIL_ATUAL}&order=id.desc`,
@@ -1009,7 +1112,6 @@
       fecharModais();
 
       if (editId) {
-        // Editando existente
         const idx = transacoes.findIndex(t => String(t.id) === String(editId));
         if (idx !== -1) {
           transacoes[idx] = { ...transacoes[idx], ...dados };
@@ -1019,10 +1121,8 @@
           adicionarMensagem(`✏️ Editado: ${dados.descricao} — ${formatarBRL(dados.valor)} (${dados.categoria} • ${dados.pagamento})`);
         }
       } else {
-        // Criando novo
         const tempId = Date.now();
-        const novo = { id: tempId, ...dados };
-        transacoes.unshift(novo);
+        transacoes.unshift({ id: tempId, ...dados });
         localStorage.setItem(LOCAL_KEY, JSON.stringify(transacoes));
         atualizarTudo();
 
@@ -1055,9 +1155,9 @@
       adicionarMensagem("🗑️ Todos os lançamentos foram apagados.");
     }
 
-    // ================= CHAT INTELIGENTE =================
+    // ================= INTERPRETAÇÃO DE TEXTO / VOZ =================
     function interpretarTexto(texto) {
-      const t = texto.toLowerCase().trim();
+      const t = texto.toLowerCase().replace(/reais|real/g, "").trim();
       const match = t.match(/(\d+(?:[.,]\d{1,2})?)/);
       if (!match) return null;
 
@@ -1082,7 +1182,7 @@
       else if (["aluguel", "luz", "água", "agua", "internet", "condomínio"].some(w => t.includes(w))) categoria = "Moradia";
 
       let descricao = t
-        .replace(/\b(gastei|paguei|comprei|recebi|ganhei|r\$|no|na|nos|nas|de|do|da|pix|crédito|credito|débito|debito|dinheiro|hoje)\b/g, "")
+        .replace(/\b(gastei|paguei|comprei|recebi|ganhei|r\$|no|na|nos|nas|de|do|da|pix|crédito|credito|débito|debito|dinheiro|hoje|com)\b/g, "")
         .replace(/\d+(?:[.,]\d{1,2})?/g, "")
         .trim();
 
@@ -1108,7 +1208,7 @@
       adicionarMensagem(texto, "user");
       const lower = texto.toLowerCase().trim();
 
-      if (["/saldo", "saldo", "qual meu saldo?", "qual meu saldo atual?"].includes(lower)) {
+      if (["/saldo", "saldo", "qual meu saldo", "qual meu saldo?", "qual meu saldo atual", "qual meu saldo atual?"].includes(lower)) {
         const r = calcularResumo();
         adicionarMensagem(
           `📊 Resumo Atual:\n• Receitas: ${formatarBRL(r.receitas)}\n• Despesas: ${formatarBRL(r.despesas)}\n• Saldo: ${formatarBRL(r.saldo)}`
@@ -1116,7 +1216,7 @@
         return;
       }
 
-      if (["/apagar", "apagar", "/desfazer", "desfazer"].includes(lower)) {
+      if (["/apagar", "apagar", "/desfazer", "desfazer", "desfazer último", "apagar último"].includes(lower)) {
         if (!transacoes.length) {
           adicionarMensagem("Nenhum lançamento para desfazer.");
           return;
@@ -1133,7 +1233,7 @@
 
       const item = interpretarTexto(texto);
       if (!item) {
-        adicionarMensagem("Não entendi o valor. Tente: \"Gastei 35 no lanche no pix\" ou \"Recebi 1500\".");
+        adicionarMensagem("Não entendi o valor. Tente falar ou digitar: \"Gastei 35 no lanche no pix\" ou \"Recebi 1500\".");
         return;
       }
 
@@ -1172,13 +1272,11 @@
       const listaRec = transacoes.filter(t => t.tipo === "receita");
       const listaDesp = transacoes.filter(t => t.tipo === "despesa");
 
-      // Topo mini-bar
       const topSaldo = document.getElementById("topSaldo");
       topSaldo.textContent = formatarBRL(r.saldo);
       topSaldo.className = r.saldo < 0 ? "text-red" : "text-green";
       document.getElementById("topGastos").textContent = formatarBRL(r.despesas);
 
-      // KPIs
       const kpiSaldo = document.getElementById("kpiSaldo");
       kpiSaldo.textContent = formatarBRL(r.saldo);
       kpiSaldo.className = `kpi-val ${r.saldo < 0 ? "text-red" : "text-green"}`;
@@ -1202,7 +1300,6 @@
         document.getElementById("kpiMaiorCatSub").textContent = "R$ 0,00 (0%)";
       }
 
-      // Radar
       const pctMeta = metaMensal > 0 ? Math.round((r.despesas / metaMensal) * 100) : 0;
       document.getElementById("metaTexto").textContent = `${formatarBRL(r.despesas)} / ${formatarBRL(metaMensal)} (${pctMeta}%)`;
       document.getElementById("metaBarra").style.width = `${Math.min(100, pctMeta)}%`;
@@ -1220,7 +1317,6 @@
       const pctCred = r.despesas > 0 ? Math.round((cred / r.despesas) * 100) : 0;
       document.getElementById("radarCredito").textContent = `${pctCred}% das despesas (${formatarBRL(cred)}) no crédito.`;
 
-      // Lista Histórico com botão Editar + Apagar
       const hist = document.getElementById("historyList");
       hist.innerHTML = transacoes.length
         ? transacoes.map(t => `
