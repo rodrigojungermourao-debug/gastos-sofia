@@ -179,6 +179,53 @@
       display: flex;
     }
 
+    /* Month Selector Bar */
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .month-nav-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-soft);
+      color: var(--primary);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .month-nav-btn:active { transform: scale(0.93); }
+
+    .month-center {
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .month-center strong {
+      display: block;
+      font-size: 0.96rem;
+      text-transform: capitalize;
+    }
+
+    .month-center span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
     /* Chat View */
     .chat-view {
       height: calc(100vh - 134px - var(--safe-top) - var(--safe-bottom));
@@ -392,6 +439,12 @@
       font-size: 0.74rem;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .btn-pill.active-filter {
+      background: var(--accent-soft);
+      border-color: var(--primary);
+      color: var(--primary);
     }
 
     .progress-track {
@@ -683,8 +736,8 @@
     <!-- ABA 1: CHAT -->
     <section id="viewChat" class="tab-view chat-view active">
       <div class="mini-balance-bar">
-        <span>Saldo (mês): <strong id="topSaldo" class="text-green">R$ 0,00</strong></span>
-        <span style="color:var(--text-muted)">Gastos (mês): <strong id="topGastos" class="text-red">R$ 0,00</strong></span>
+        <span>Saldo (mês atual): <strong id="topSaldo" class="text-green">R$ 0,00</strong></span>
+        <span style="color:var(--text-muted)">Gastos: <strong id="topGastos" class="text-red">R$ 0,00</strong></span>
       </div>
 
       <div class="chat-messages" id="chatMessages"></div>
@@ -706,19 +759,29 @@
 
     <!-- ABA 2: RESUMO & GRÁFICOS -->
     <section id="viewResumo" class="tab-view">
+      <!-- Seletor de Mês -->
+      <div class="month-bar">
+        <button class="month-nav-btn" title="Mês anterior" onclick="mudarMes(-1)">◀</button>
+        <div class="month-center" title="Toque para voltar ao mês atual" onclick="voltarMesAtual()">
+          <strong id="labelMesSelecionado">Novembro de 2026</strong>
+          <span id="subMesSelecionado">Mês atual</span>
+        </div>
+        <button class="month-nav-btn" title="Próximo mês" onclick="mudarMes(1)">▶</button>
+      </div>
+
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label"><span>Saldo (Mês Atual)</span><span>👛</span></div>
+          <div class="kpi-label"><span>Saldo do Mês</span><span>👛</span></div>
           <div class="kpi-val" id="kpiSaldo">R$ 0,00</div>
           <div class="kpi-sub" id="kpiEconomia">Economia: 0%</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label"><span>Receitas (Mês)</span><span>📈</span></div>
+          <div class="kpi-label"><span>Receitas</span><span>📈</span></div>
           <div class="kpi-val text-green" id="kpiReceitas">R$ 0,00</div>
           <div class="kpi-sub" id="kpiReceitasQtd">0 entrada(s)</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label"><span>Despesas (Mês)</span><span>📉</span></div>
+          <div class="kpi-label"><span>Despesas</span><span>📉</span></div>
           <div class="kpi-val text-red" id="kpiDespesas">R$ 0,00</div>
           <div class="kpi-sub" id="kpiDespesasQtd">0 saída(s)</div>
         </div>
@@ -744,7 +807,7 @@
         <div style="font-size:0.74rem;color:var(--warning)" id="metaAlerta">Tudo sob controle!</div>
 
         <div class="info-pill-box">
-          <strong>💳 Uso do Cartão de Crédito (Mês)</strong>
+          <strong>💳 Uso do Cartão de Crédito</strong>
           <span id="radarCredito">0% das despesas no crédito.</span>
         </div>
         <div class="info-pill-box">
@@ -758,28 +821,39 @@
       </div>
 
       <div class="card">
-        <div class="section-head"><h3>Despesas por Categoria (Mês)</h3></div>
+        <div class="section-head"><h3>Despesas por Categoria</h3></div>
         <div class="chart-wrap"><canvas id="chartCategorias"></canvas></div>
       </div>
 
       <div class="card">
-        <div class="section-head"><h3>Por Forma de Pagamento (Mês)</h3></div>
+        <div class="section-head"><h3>Por Forma de Pagamento</h3></div>
         <div class="chart-wrap"><canvas id="chartPagamentos"></canvas></div>
       </div>
     </section>
 
     <!-- ABA 3: HISTÓRICO & EDIÇÃO -->
     <section id="viewHistorico" class="tab-view">
+      <!-- Seletor de Mês sincronizado -->
+      <div class="month-bar">
+        <button class="month-nav-btn" title="Mês anterior" onclick="mudarMes(-1)">◀</button>
+        <div class="month-center" title="Toque para voltar ao mês atual" onclick="voltarMesAtual()">
+          <strong id="labelMesHist">Novembro de 2026</strong>
+          <span id="subMesHist">Mês atual</span>
+        </div>
+        <button class="month-nav-btn" title="Próximo mês" onclick="mudarMes(1)">▶</button>
+      </div>
+
       <div class="section-head" style="margin-bottom:2px">
-        <h3>📋 Seus Lançamentos</h3>
+        <div style="display:flex;gap:6px">
+          <button class="btn-pill active-filter" id="btnFiltroMes" onclick="alternarFiltroLista(true)">Só este mês</button>
+          <button class="btn-pill" id="btnFiltroTodos" onclick="alternarFiltroLista(false)">Todos</button>
+        </div>
         <div style="display:flex;gap:6px">
           <button class="btn-pill" onclick="exportarCSV()">📥 CSV</button>
           <button class="btn-pill" style="color:var(--danger)" onclick="zerarTudo()">🗑️ Zerar</button>
         </div>
       </div>
-      <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:4px">
-        Compras parceladas exibem a parcela (ex: <strong>1/10</strong>) e o mês de cobrança. Toque em <strong>✏️</strong> para editar.
-      </p>
+
       <div id="historyList" style="display:flex;flex-direction:column;gap:8px"></div>
     </section>
   </main>
@@ -942,9 +1016,16 @@
       "Prefer": "return=representation"
     };
 
+    function hojeISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
     let transacoes = [];
     let metaMensal = parseFloat(localStorage.getItem(META_KEY)) || 1500;
     let sheetsUrl = localStorage.getItem(SHEETS_KEY) || "";
+    let mesSelecionado = hojeISO().slice(0, 7); // Ex: "2026-11"
+    let filtrarListaPorMes = true;
     let chartCat = null;
     let chartPag = null;
 
@@ -1016,22 +1097,13 @@
       }
     }
 
-    // ================= UTILITÁRIOS DE DATA E MOEDA =================
+    // ================= UTILITÁRIOS DE DATA E MÊS =================
     function formatarBRL(v) {
       return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
 
     function horaAtual() {
       return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    }
-
-    function hojeISO() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-
-    function mesAtualISO() {
-      return hojeISO().slice(0, 7); // Ex: "2026-11"
     }
 
     function adicionarMesesISO(dataISO, mesesParaSomar) {
@@ -1046,6 +1118,32 @@
       if (!dataISO || !dataISO.includes("-")) return dataISO || "";
       const [a, m, d] = dataISO.split("-");
       return `${d}/${m}/${a}`;
+    }
+
+    function formatarNomeMes(ym) {
+      const [ano, mes] = ym.split("-").map(Number);
+      const data = new Date(ano, mes - 1, 1);
+      const nome = data.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+      return nome.charAt(0).toUpperCase() + nome.slice(1);
+    }
+
+    function mudarMes(delta) {
+      const [ano, mes] = mesSelecionado.split("-").map(Number);
+      const novaData = new Date(ano, mes - 1 + delta, 1);
+      mesSelecionado = `${novaData.getFullYear()}-${String(novaData.getMonth() + 1).padStart(2, "0")}`;
+      atualizarTudo();
+    }
+
+    function voltarMesAtual() {
+      mesSelecionado = hojeISO().slice(0, 7);
+      atualizarTudo();
+    }
+
+    function alternarFiltroLista(somenteMes) {
+      filtrarListaPorMes = somenteMes;
+      document.getElementById("btnFiltroMes").classList.toggle("active-filter", somenteMes);
+      document.getElementById("btnFiltroTodos").classList.toggle("active-filter", !somenteMes);
+      atualizarTudo();
     }
 
     function trocarAba(nome) {
@@ -1070,7 +1168,7 @@
       box.innerHTML = "";
       adicionarMensagem(
         "Olá! Bem-vinda ao Meus Gastos IA 🌸\n\n" +
-        "Agora você também pode lançar compras parceladas no cartão de crédito!\n\n" +
+        "Use as setas ◀ ▶ na aba Resumo para navegar pelos meses e ver suas parcelas futuras!\n\n" +
         "Experimente falar ou digitar:\n" +
         "• \"Comprei bolsa de 600 em 6x no crédito\"\n" +
         "• \"Gastei 45 no almoço no pix\"\n" +
@@ -1174,9 +1272,8 @@
     // ================= GERAÇÃO DE PARCELAS =================
     function gerarItensParcelados(base, numParcelas) {
       const n = Math.max(1, parseInt(numParcelas) || 1);
-      if (n === 1) {
-        return [{ ...base }];
-      }
+      if (n === 1) return [{ ...base }];
+
       const valorParcela = Math.round((base.valor / n) * 100) / 100;
       const diferencaCentavos = Math.round((base.valor - valorParcela * n) * 100) / 100;
       const lista = [];
@@ -1199,14 +1296,12 @@
       const baseTime = Date.now();
       const locais = itensGerados.map((it, idx) => ({ id: baseTime + idx, ...it }));
 
-      // Adiciona em ordem reversa para a 1ª parcela ficar no topo da lista recente
       [...locais].reverse().forEach(l => transacoes.unshift(l));
       localStorage.setItem(LOCAL_KEY, JSON.stringify(transacoes));
       atualizarTudo();
 
       const salvosNuvem = await enviarParaNuvem("create_batch", { items: itensGerados });
       if (Array.isArray(salvosNuvem) && salvosNuvem.length) {
-        // Substitui IDs temporários pelos reais do banco
         const idsTemp = new Set(locais.map(l => l.id));
         transacoes = transacoes.filter(t => !idsTemp.has(t.id));
         salvosNuvem.forEach(s => transacoes.unshift(s));
@@ -1294,7 +1389,7 @@
       } else {
         const itens = gerarItensParcelados(dados, numParcelas);
         await salvarListaTransacoes(itens);
-        const r = calcularResumoMensal();
+        const r = calcularResumoPorMes(hojeISO().slice(0, 7));
 
         if (numParcelas > 1) {
           adicionarMensagem(
@@ -1327,11 +1422,10 @@
       adicionarMensagem("🗑️ Todos os lançamentos foram apagados.");
     }
 
-    // ================= INTERPRETAÇÃO DE TEXTO / VOZ COM PARCELAS =================
+    // ================= INTERPRETAÇÃO DE TEXTO / VOZ =================
     function interpretarTexto(texto) {
       const t = texto.toLowerCase().replace(/reais|real/g, "").trim();
 
-      // Detecta parcelamento: "em 10x", "10 vezes", "parcelado em 6", "3x"
       let numParcelas = 1;
       const matchParcelas = t.match(/(?:em\s+|parcelad[oa]\s+em\s+)?(\d{1,2})\s*(?:x|vezes)\b/);
       if (matchParcelas) {
@@ -1339,7 +1433,6 @@
         if (p >= 2 && p <= 36) numParcelas = p;
       }
 
-      // Remove o trecho das parcelas antes de extrair o valor em R$
       const semParcela = t.replace(/(?:em\s+|parcelad[oa]\s+em\s+)?\d{1,2}\s*(?:x|vezes)\b/g, " ");
       const matchValor = semParcela.match(/(\d+(?:[.,]\d{1,2})?)/);
       if (!matchValor) return null;
@@ -1400,7 +1493,7 @@
       const lower = texto.toLowerCase().trim();
 
       if (["/saldo", "saldo", "qual meu saldo", "qual meu saldo?", "qual meu saldo atual", "qual meu saldo atual?"].includes(lower)) {
-        const r = calcularResumoMensal();
+        const r = calcularResumoPorMes(hojeISO().slice(0, 7));
         adicionarMensagem(
           `📊 Resumo deste Mês:\n• Receitas: ${formatarBRL(r.receitas)}\n• Despesas: ${formatarBRL(r.despesas)}\n• Saldo: ${formatarBRL(r.saldo)}`
         );
@@ -1417,7 +1510,7 @@
         localStorage.setItem(LOCAL_KEY, JSON.stringify(transacoes));
         atualizarTudo();
         await enviarParaNuvem("delete", { id: ultimo.id });
-        const r = calcularResumoMensal();
+        const r = calcularResumoPorMes(hojeISO().slice(0, 7));
         adicionarMensagem(`↩️ Desfeito: ${ultimo.descricao} (${formatarBRL(ultimo.valor)})\n💳 Saldo do mês: ${formatarBRL(r.saldo)}`);
         return;
       }
@@ -1432,7 +1525,7 @@
       const itens = gerarItensParcelados(base, numParcelas);
       await salvarListaTransacoes(itens);
 
-      const r = calcularResumoMensal();
+      const r = calcularResumoPorMes(hojeISO().slice(0, 7));
       if (numParcelas > 1) {
         adicionarMensagem(
           `💳 Compra parcelada registrada!\n` +
@@ -1452,44 +1545,57 @@
       }
     }
 
-    // ================= CÁLCULOS E INTERFACE =================
-    function calcularResumoMensal() {
-      const mesAtual = hojeISO().slice(0, 7);
-      const doMes = transacoes.filter(t => !t.data || t.data.startsWith(mesAtual));
+    // ================= CÁLCULOS POR MÊS E INTERFACE =================
+    function calcularResumoPorMes(ym) {
+      const doMes = transacoes.filter(t => (t.data || hojeISO()).startsWith(ym));
       const receitas = doMes.filter(t => t.tipo === "receita").reduce((s, t) => s + Number(t.valor), 0);
       const despesas = doMes.filter(t => t.tipo === "despesa").reduce((s, t) => s + Number(t.valor), 0);
       return { doMes, receitas, despesas, saldo: receitas - despesas };
     }
 
     function atualizarTudo() {
-      const mesAtual = hojeISO().slice(0, 7);
-      const r = calcularResumoMensal();
-      const listaRec = r.doMes.filter(t => t.tipo === "receita");
-      const listaDesp = r.doMes.filter(t => t.tipo === "despesa");
+      const mesHoje = hojeISO().slice(0, 7);
+      const rHoje = calcularResumoPorMes(mesHoje);
+      const rSel = calcularResumoPorMes(mesSelecionado);
 
-      // Topo mini-bar
+      // Atualiza rótulos do seletor de mês
+      const nomeMes = formatarNomeMes(mesSelecionado);
+      let subLabel = "Toque para voltar ao mês atual";
+      if (mesSelecionado === mesHoje) subLabel = "Mês atual";
+      else if (mesSelecionado > mesHoje) subLabel = "Previsão futura • toque p/ hoje";
+      else subLabel = "Mês anterior • toque p/ hoje";
+
+      document.getElementById("labelMesSelecionado").textContent = nomeMes;
+      document.getElementById("subMesSelecionado").textContent = subLabel;
+      document.getElementById("labelMesHist").textContent = nomeMes;
+      document.getElementById("subMesHist").textContent = subLabel;
+
+      // Topo mini-bar do chat (sempre mês atual)
       const topSaldo = document.getElementById("topSaldo");
-      topSaldo.textContent = formatarBRL(r.saldo);
-      topSaldo.className = r.saldo < 0 ? "text-red" : "text-green";
-      document.getElementById("topGastos").textContent = formatarBRL(r.despesas);
+      topSaldo.textContent = formatarBRL(rHoje.saldo);
+      topSaldo.className = rHoje.saldo < 0 ? "text-red" : "text-green";
+      document.getElementById("topGastos").textContent = formatarBRL(rHoje.despesas);
 
-      // KPIs
+      // KPIs do mês selecionado
+      const listaRec = rSel.doMes.filter(t => t.tipo === "receita");
+      const listaDesp = rSel.doMes.filter(t => t.tipo === "despesa");
+
       const kpiSaldo = document.getElementById("kpiSaldo");
-      kpiSaldo.textContent = formatarBRL(r.saldo);
-      kpiSaldo.className = `kpi-val ${r.saldo < 0 ? "text-red" : "text-green"}`;
+      kpiSaldo.textContent = formatarBRL(rSel.saldo);
+      kpiSaldo.className = `kpi-val ${rSel.saldo < 0 ? "text-red" : "text-green"}`;
 
-      const econ = r.receitas > 0 ? Math.max(0, Math.round(((r.receitas - r.despesas) / r.receitas) * 100)) : 0;
+      const econ = rSel.receitas > 0 ? Math.max(0, Math.round(((rSel.receitas - rSel.despesas) / rSel.receitas) * 100)) : 0;
       document.getElementById("kpiEconomia").textContent = `Economia: ${econ}%`;
-      document.getElementById("kpiReceitas").textContent = formatarBRL(r.receitas);
+      document.getElementById("kpiReceitas").textContent = formatarBRL(rSel.receitas);
       document.getElementById("kpiReceitasQtd").textContent = `${listaRec.length} entrada(s)`;
-      document.getElementById("kpiDespesas").textContent = formatarBRL(r.despesas);
+      document.getElementById("kpiDespesas").textContent = formatarBRL(rSel.despesas);
       document.getElementById("kpiDespesasQtd").textContent = `${listaDesp.length} saída(s)`;
 
       const porCat = {};
       listaDesp.forEach(d => { porCat[d.categoria] = (porCat[d.categoria] || 0) + Number(d.valor); });
       const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
       if (cats.length) {
-        const pct = r.despesas > 0 ? Math.round((cats[0][1] / r.despesas) * 100) : 0;
+        const pct = rSel.despesas > 0 ? Math.round((cats[0][1] / rSel.despesas) * 100) : 0;
         document.getElementById("kpiMaiorCat").textContent = cats[0][0];
         document.getElementById("kpiMaiorCatSub").textContent = `${formatarBRL(cats[0][1])} (${pct}%)`;
       } else {
@@ -1498,27 +1604,27 @@
       }
 
       // Radar Meta
-      const pctMeta = metaMensal > 0 ? Math.round((r.despesas / metaMensal) * 100) : 0;
-      document.getElementById("metaTexto").textContent = `${formatarBRL(r.despesas)} / ${formatarBRL(metaMensal)} (${pctMeta}%)`;
+      const pctMeta = metaMensal > 0 ? Math.round((rSel.despesas / metaMensal) * 100) : 0;
+      document.getElementById("metaTexto").textContent = `${formatarBRL(rSel.despesas)} / ${formatarBRL(metaMensal)} (${pctMeta}%)`;
       document.getElementById("metaBarra").style.width = `${Math.min(100, pctMeta)}%`;
       document.getElementById("metaAlerta").textContent = pctMeta >= 90
-        ? "⚠️ Atenção: você está perto ou ultrapassou sua meta deste mês!"
-        : "✨ Tudo sob controle dentro da meta deste mês!";
+        ? "⚠️ Atenção: gastos perto ou acima da meta neste mês!"
+        : "✨ Tudo sob controle dentro da meta neste mês!";
 
       // Radar Crédito
       const cred = listaDesp.filter(d => d.pagamento === "Cartão de Crédito").reduce((s, c) => s + Number(c.valor), 0);
-      const pctCred = r.despesas > 0 ? Math.round((cred / r.despesas) * 100) : 0;
-      document.getElementById("radarCredito").textContent = `${pctCred}% das despesas deste mês (${formatarBRL(cred)}) no crédito.`;
+      const pctCred = rSel.despesas > 0 ? Math.round((cred / rSel.despesas) * 100) : 0;
+      document.getElementById("radarCredito").textContent = `${pctCred}% das despesas neste mês (${formatarBRL(cred)}) no crédito.`;
 
-      // Radar Parcelamentos
+      // Radar Parcelamentos (mostra parcelas do mês selecionado + total após o mês selecionado)
       const regexParc = /\((\d+\/\d+)\)/;
       const parcelasMes = listaDesp.filter(d => regexParc.test(d.descricao));
-      const parcelasFuturas = transacoes.filter(d => d.tipo === "despesa" && d.data && d.data > `${mesAtual}-31` && regexParc.test(d.descricao));
+      const parcelasDepois = transacoes.filter(d => d.tipo === "despesa" && d.data && d.data.slice(0, 7) > mesSelecionado && regexParc.test(d.descricao));
       const totalMesParc = parcelasMes.reduce((s, p) => s + Number(p.valor), 0);
-      const totalFuturoParc = parcelasFuturas.reduce((s, p) => s + Number(p.valor), 0);
+      const totalDepoisParc = parcelasDepois.reduce((s, p) => s + Number(p.valor), 0);
 
-      document.getElementById("radarParcelas").textContent = (parcelasMes.length || parcelasFuturas.length)
-        ? `${parcelasMes.length} parcela(s) neste mês (${formatarBRL(totalMesParc)}) • ${formatarBRL(totalFuturoParc)} comprometidos nos próximos meses.`
+      document.getElementById("radarParcelas").textContent = (parcelasMes.length || parcelasDepois.length)
+        ? `${parcelasMes.length} parcela(s) neste mês (${formatarBRL(totalMesParc)}) • ${formatarBRL(totalDepoisParc)} nos meses seguintes.`
         : "Nenhuma compra parcelada ativa.";
 
       // Radar Assinaturas
@@ -1528,8 +1634,9 @@
         ? `${ass.length} assinatura(s) somando ${formatarBRL(totalAss)}/mês.`
         : "Nenhuma assinatura detectada.";
 
-      // Histórico ordenado por data mais recente
-      const ordenados = [...transacoes].sort((a, b) => (b.data || "").localeCompare(a.data || "") || Number(b.id) - Number(a.id));
+      // Histórico (filtrado pelo mês selecionado ou todos)
+      const baseLista = filtrarListaPorMes ? rSel.doMes : transacoes;
+      const ordenados = [...baseLista].sort((a, b) => (b.data || "").localeCompare(a.data || "") || Number(b.id) - Number(a.id));
       const hist = document.getElementById("historyList");
       hist.innerHTML = ordenados.length
         ? ordenados.map(t => {
@@ -1555,13 +1662,13 @@
               </div>
             `;
           }).join("")
-        : `<div class="card" style="text-align:center;color:var(--text-muted);font-size:0.84rem">Nenhum lançamento ainda.</div>`;
+        : `<div class="card" style="text-align:center;color:var(--text-muted);font-size:0.84rem">Nenhum lançamento em ${nomeMes}.</div>`;
 
       atualizarGraficos();
     }
 
     function atualizarGraficos() {
-      const r = calcularResumoMensal();
+      const r = calcularResumoPorMes(mesSelecionado);
       const listaDesp = r.doMes.filter(t => t.tipo === "despesa");
       const porCat = {};
       listaDesp.forEach(d => { porCat[d.categoria] = (porCat[d.categoria] || 0) + Number(d.valor); });
